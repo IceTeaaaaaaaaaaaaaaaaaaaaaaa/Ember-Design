@@ -4,6 +4,7 @@ import "@fontsource-variable/jetbrains-mono";
 import "./ember/styles/app.css";
 import "./styles/editor.css";
 import "./styles/design.css";
+import "./ember/styles/ember-ui.css";
 import { App } from "./App";
 import { boot, onUiRequest } from "./engine/engine";
 import { installShortcuts } from "./shortcuts";
@@ -17,6 +18,9 @@ import { closeProject, loadProjects, startAutosave, syncNow } from "./projects/p
 import { nav } from "./ember/store";
 import { openLink } from "./platform";
 import pkg from "../package.json";
+import { startLiquidGlass } from "./ember/lib/liquid";
+
+startLiquidGlass();
 
 const config = loadConfig();
 appStore.set({

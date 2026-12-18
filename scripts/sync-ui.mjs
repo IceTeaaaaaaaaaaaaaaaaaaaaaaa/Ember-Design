@@ -8,6 +8,8 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const src = path.resolve(process.argv[2] || path.join(here, "../../Ember-Music"));
 const files = {
   "src/renderer/src/styles/app.css": "src/ember/styles/app.css",
+  "src/renderer/src/styles/ember-ui.css": "src/ember/styles/ember-ui.css",
+  "src/renderer/src/lib/liquid.ts": "src/ember/lib/liquid.ts",
   "src/renderer/src/lib/scenes.ts": "src/ember/lib/scenes.ts",
   "src/renderer/src/lib/theme.ts": "src/ember/lib/theme.ts",
   "src/renderer/src/components/bits.tsx": "src/ember/components/bits.tsx",
