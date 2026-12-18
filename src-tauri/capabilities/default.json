@@ -11,6 +11,7 @@
     "fs:allow-write-file",
     { "identifier": "fs:scope", "allow": [{ "path": "$HOME/**" }, { "path": "$DOCUMENT/**" }, { "path": "$DESKTOP/**" }, { "path": "$DOWNLOAD/**" }, { "path": "$PICTURE/**" }, { "path": "**" }] },
     "updater:default",
-    "process:default"
+    "process:default",
+    "opener:default"
   ]
 }

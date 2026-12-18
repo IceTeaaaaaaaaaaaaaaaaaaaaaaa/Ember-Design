@@ -4,6 +4,8 @@ import { bump, eng, exec, getState, toast } from "./engine/engine";
 import { pickFile, saveFile } from "./platform";
 import { ui } from "./uiState";
 import { checkForUpdates, installUpdate } from "./updater";
+import { appStore } from "./ember/store";
+import { closeProject, createProject, exportProject, importFile, saveCurrent, syncNow } from "./projects/projects";
 
 let filePath: string | undefined;
 
@@ -72,11 +74,33 @@ export function runUi(id: string) {
       return ui.set({ palette: true });
     case "file.open":
     case "file.import":
+      return void importFile();
+    case "file.openFromDisk":
       return void openFile();
     case "file.save":
-      return void save(false);
+      return void saveCurrent().then(() => toast("Saved"));
     case "file.saveAs":
-      return void save(true);
+    case "file.saveCopy":
+      return void (appStore.get().editing ? exportProject(appStore.get().editing!) : save(true));
+    case "file.new":
+      return void createProject();
+    case "file.newBoard":
+      return void createProject({ board: true });
+    case "app.home":
+    case "file.close":
+      return void closeProject();
+    case "app.settings":
+      return appStore.set({ settings: "general" });
+    case "app.account":
+      return appStore.set({ settings: "account" });
+    case "app.sync":
+      return void syncNow();
+    case "variables.open":
+    case "variable.open":
+      return appStore.set({ variables: true });
+    case "proto.present":
+      if (!appStore.get().editing) return;
+      break;
     case "file.export":
       return void exportSelection(2);
     case "file.placeImage":

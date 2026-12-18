@@ -52,3 +52,12 @@ export async function saveFile(bytes: Uint8Array, suggested: string, path?: stri
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   return suggested;
 }
+
+/** Opens a web link in the system browser (the app) or a new tab. */
+export async function openLink(url: string) {
+  if (!/^https?:\/\//i.test(url)) return;
+  if (inTauri) {
+    const { openUrl } = await import("@tauri-apps/plugin-opener");
+    await openUrl(url);
+  } else window.open(url, "_blank", "noopener");
+}

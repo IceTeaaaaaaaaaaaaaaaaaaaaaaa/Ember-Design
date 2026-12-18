@@ -11,8 +11,6 @@ import {
   ArrowDown,
   ArrowRight,
   ChevronDown,
-  Eye,
-  EyeOff,
   FlipHorizontal2,
   FlipVertical2,
   LayoutGrid,
@@ -29,10 +27,15 @@ import {
   AlignJustify,
   WrapText,
 } from "lucide-react";
-import { exec, getNode, setProps, useEngine, useVersion } from "../engine/engine";
+import { exec, getNode, query, setProps, useEngine, useVersion } from "../engine/engine";
 import { ColorField, NumField, Section } from "./Fields";
 import { exportSelection } from "../uiCommands";
 import { ui, useUi } from "../uiState";
+import { Prototype } from "./Prototype";
+import { AddPaint, PaintRow } from "./Paint";
+import { NewStyleButton, StylePicker, StylesList } from "./Styles";
+import { appStore } from "../ember/store";
+import { Avatar } from "../home/chrome";
 
 const TYPE_LABEL: Record<string, string> = {
   FRAME: "Frame",
@@ -57,9 +60,9 @@ export function RightPanel() {
   return (
     <aside className="panel right glass">
       <header className="panel-head right-head">
-        <div className="avatar" title="You">
-          <span>E</span>
-        </div>
+        <button className="avatar" title="Google account" onClick={() => appStore.set({ settings: "account" })}>
+          <Avatar size={24} />
+        </button>
         <div className="grow" />
         <button className="icon-btn" title="Present  (prototype)" onClick={() => exec("proto.present")}>
           <Play size={14} />
@@ -295,13 +298,13 @@ function AutoLayout({ node }: { node: any }) {
 function TextSection({ node }: { node: any }) {
   const [fonts, setFonts] = useState<string[]>([]);
   useEffect(() => {
-    const r = exec<any>("text.fonts", {});
+    const r = query<any>("text.fonts", {});
     const list: string[] = Array.isArray(r) ? r : r?.families ?? r?.fonts ?? [];
     setFonts(list.map((f: any) => (typeof f === "string" ? f : f.family ?? f.name)).filter(Boolean));
   }, []);
   const lh = node.lineHeight;
   return (
-    <Section title="Typography">
+    <Section title="Typography" actions={<StylePicker type="text" />}>
       <select className="select" value={node.fontFamily ?? ""} onChange={(e) => setProps({ fontFamily: e.target.value })}>
         {[node.fontFamily, ...fonts.filter((f) => f !== node.fontFamily)].filter(Boolean).map((f) => (
           <option key={f}>{f}</option>
@@ -361,57 +364,20 @@ const WEIGHTS: Record<number, string> = {
   900: "Black",
 };
 
-function paintHex(p: any): string | null {
-  if (typeof p?.color === "string") return p.color;
-  const c = p?.kind?.Solid?.color ?? p?.color;
-  if (c && typeof c.r === "number") {
-    const h = (x: number) => Math.round(x * 255).toString(16).padStart(2, "0");
-    return `#${h(c.r)}${h(c.g)}${h(c.b)}`.toUpperCase();
-  }
-  return null;
-}
-
-function paintLabel(p: any): string {
-  if (p?.type === "solid") return "Solid";
-  const k = p?.kind ? Object.keys(p.kind)[0] : p?.type;
-  return String(k ?? "Paint").replace(/([a-z])([A-Z])/g, "$1 $2");
-}
-
 function Paints({ title, kind, paints, node }: { title: string; kind: "fill" | "stroke"; paints: any[]; node?: any }) {
-  const set = (index: number, patch: object) => exec(`${kind}.set`, { index, ...patch });
   return (
     <Section
       title={title}
       actions={
-        <button className="icon-btn" title={`Add ${kind}`} onClick={() => exec(`${kind}.add`, {})}>
-          <Plus size={14} />
-        </button>
+        <>
+          <StylePicker type="paint" target={kind} />
+          <AddPaint kind={kind} />
+        </>
       }
     >
-      {paints.map((p, i) => {
-        const hex = paintHex(p);
-        const visible = p.visible !== false;
-        return (
-          <div key={i} className={"paint-row" + (visible ? "" : " off")}>
-            {hex ? (
-              <ColorField
-                color={hex}
-                opacity={p.opacity ?? 1}
-                onColor={(c) => set(i, { color: c })}
-                onOpacity={(o) => set(i, { opacity: o })}
-              />
-            ) : (
-              <div className="paint-other">{paintLabel(p)}</div>
-            )}
-            <button className="icon-btn" title={visible ? "Hide" : "Show"} onClick={() => set(i, { visible: !visible })}>
-              {visible ? <Eye size={13} /> : <EyeOff size={13} />}
-            </button>
-            <button className="icon-btn" title="Remove" onClick={() => exec(`${kind}.remove`, { index: i })}>
-              <Minus size={13} />
-            </button>
-          </div>
-        );
-      })}
+      {paints.map((p, i) => (
+        <PaintRow key={i} kind={kind} index={i} p={p} />
+      ))}
       {kind === "stroke" && paints.length > 0 && node && (
         <div className="row2">
           <NumField label="W" title="Stroke weight" value={node.strokeWeight ?? 1} min={0} onCommit={(v) => setProps({ strokeWeight: v })} />
@@ -446,6 +412,7 @@ function Effects({ effects }: { effects: any[] }) {
       title="Effects"
       actions={
         <span className="rel">
+          <StylePicker type="effect" />
           <button className="icon-btn" title="Add effect" onClick={() => setMenu(!menu)}>
             <Plus size={14} />
           </button>
@@ -510,34 +477,21 @@ function PageDesign({ bg }: { bg: string }) {
       <Section
         title="Local variables"
         actions={
-          <button className="icon-btn" title="Open variables" onClick={() => exec("variables.open")}>
+          <button className="icon-btn" title="Open variables" onClick={() => appStore.set({ variables: true })}>
             <Link2 size={13} />
           </button>
         }
-      />
-      <Section title="Styles" />
+      >
+        <button className="btn wide" onClick={() => appStore.set({ variables: true })}>
+          Open local variables
+        </button>
+      </Section>
+      <Section title="Styles" actions={<NewStyleButton />}>
+        <StylesList />
+      </Section>
       <Section title="Export">
         <div className="empty-hint">Select a layer to export it.</div>
       </Section>
     </>
-  );
-}
-
-function Prototype() {
-  const sel = useEngine((s) => s.selection);
-  return (
-    <div className="proto">
-      <Section title="Flow starting points" />
-      <Section title="Interactions">
-        <div className="empty-hint">
-          {sel.length ? "Drag the node on the canvas, or use Actions (Ctrl+K) › Add interaction." : "Select a frame or layer to add interactions."}
-        </div>
-      </Section>
-      <Section title="Prototype settings">
-        <button className="btn wide" onClick={() => exec("proto.present")}>
-          <Play size={13} /> Present
-        </button>
-      </Section>
-    </div>
   );
 }

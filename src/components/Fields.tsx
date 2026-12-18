@@ -122,20 +122,27 @@ export function ColorField({
   opacity = 1,
   onColor,
   onOpacity,
+  swatchClick,
 }: {
   color: string;
   opacity?: number;
   onColor: (hex: string) => void;
   onOpacity?: (o: number) => void;
+  /** Clicking the swatch opens this instead of the system color picker (the paint editor). */
+  swatchClick?: () => void;
 }) {
   const hex = color.replace("#", "").slice(0, 6).toUpperCase();
   const [text, setText] = useState(hex);
   useEffect(() => setText(hex), [hex]);
   return (
     <div className="color-field">
-      <label className="swatch" style={{ background: `#${hex}`, opacity: Math.max(opacity, 0.15) }}>
-        <input type="color" value={`#${hex.length === 6 ? hex : "000000"}`} onChange={(e) => onColor(e.target.value.toUpperCase())} />
-      </label>
+      {swatchClick ? (
+        <button className="swatch" style={{ background: `#${hex}`, opacity: Math.max(opacity, 0.15) }} onClick={swatchClick} title="Edit paint" />
+      ) : (
+        <label className="swatch" style={{ background: `#${hex}`, opacity: Math.max(opacity, 0.15) }}>
+          <input type="color" value={`#${hex.length === 6 ? hex : "000000"}`} onChange={(e) => onColor(e.target.value.toUpperCase())} />
+        </label>
+      )}
       <input
         className="hex"
         value={text}

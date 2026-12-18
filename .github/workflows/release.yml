@@ -47,6 +47,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          # Google sign-in (Drive sync): an OAuth "Desktop app" client, baked in at build time.
+          EMBER_GOOGLE_CLIENT_ID: ${{ secrets.EMBER_GOOGLE_CLIENT_ID }}
+          EMBER_GOOGLE_CLIENT_SECRET: ${{ secrets.EMBER_GOOGLE_CLIENT_SECRET }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: Ember Design ${{ github.ref_name }}

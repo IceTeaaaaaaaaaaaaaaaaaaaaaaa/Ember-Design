@@ -337,6 +337,92 @@ impl Engine {
     }
 }
 
+#[wasm_bindgen]
+impl Engine {
+    /// A preview of the file for the projects screen: the first page's content fitted into
+    /// `w`×`h` pixels on the page's background, as PNG. Empty when the file has nothing on it.
+    pub fn thumbnail(&self, w: u32, h: u32) -> Vec<u8> {
+        let Ok(doc) = self.s.doc() else { return vec![] };
+        let Some(&page) = doc.pages.first() else { return vec![] };
+        let Some(p) = doc.node(page) else { return vec![] };
+        let background = match &p.kind {
+            NodeKind::Page { background, .. } => Some(*background),
+            _ => None,
+        };
+        let kids: Vec<NodeId> = p.children.iter().copied().filter(|c| doc.node(*c).is_some_and(|n| n.visible)).collect();
+        let (w, h) = (w.max(16), h.max(16));
+        let view = match doc.bounds_of(&kids) {
+            Some(b) if b.width() > 0.0 && b.height() > 0.0 => {
+                let pad = 0.08;
+                let scale = ((w as f64 * (1.0 - 2.0 * pad)) / b.width()).min((h as f64 * (1.0 - 2.0 * pad)) / b.height()).min(4.0);
+                let cx = (b.x0 + b.x1) / 2.0;
+                let cy = (b.y0 + b.y1) / 2.0;
+                figcraft_render::View { origin: (cx - w as f64 / scale / 2.0, cy - h as f64 / scale / 2.0), scale, width: w, height: h }
+            }
+            _ => figcraft_render::View { origin: (0.0, 0.0), scale: 1.0, width: w, height: h },
+        };
+        let opts = figcraft_render::Options { background, lod: true, ..Default::default() };
+        let Some(pix) = figcraft_render::render_view(doc, page, &view, &opts) else { return vec![] };
+        figcraft_render::encode_export(&pix, figcraft_doc::ExportFormat::Png, doc.color_profile).unwrap_or_default()
+    }
+
+    /// Requests commands left for the UI (present, preview, dialogs…), oldest first, as JSON
+    /// `[{kind, data}]`; each is returned once.
+    pub fn take_ui_requests(&mut self) -> String {
+        let reqs: Vec<Value> = self.s.ui_requests.drain(..).map(|r| json!({"kind": r.kind, "data": r.data})).collect();
+        Value::Array(reqs).to_string()
+    }
+
+    /// The prototype hotspots of a screen (a top-level frame or an overlay): layers with
+    /// interactions, bottom-most first, as JSON `[{id, x, y, w, h, interactions}]` with the
+    /// rectangle relative to the screen's top-left.
+    pub fn hotspots(&self, root: &str) -> String {
+        let Ok(doc) = self.s.doc() else { return "[]".into() };
+        let Ok(root) = root.parse::<NodeId>() else { return "[]".into() };
+        let Some(rb) = doc.world_bounds(root) else { return "[]".into() };
+        let list: Vec<Value> = figcraft_engine::proto_run::hotspots(doc, root)
+            .into_iter()
+            .filter_map(|(id, r)| {
+                let n = doc.node(id)?;
+                Some(json!({
+                    "id": id,
+                    "name": n.name,
+                    "x": r.x0 - rb.x0, "y": r.y0 - rb.y0, "w": r.width(), "h": r.height(),
+                    "interactions": serde_json::to_value(&n.interactions).unwrap_or(Value::Null),
+                }))
+            })
+            .collect();
+        Value::Array(list).to_string()
+    }
+
+    /// The top-level frames of every page, with flows, for the prototype panel and the presenter:
+    /// `{pages: [{id, name, frames: [{id, name, w, h}], flows: [{name, start, description?}]}]}`.
+    pub fn screens(&self) -> String {
+        let Ok(doc) = self.s.doc() else { return "{}".into() };
+        let pages: Vec<Value> = doc
+            .pages
+            .iter()
+            .filter_map(|p| {
+                let n = doc.node(*p)?;
+                let frames: Vec<Value> = n
+                    .children
+                    .iter()
+                    .filter_map(|c| {
+                        let f = doc.node(*c)?;
+                        f.kind.is_frame_like().then(|| json!({"id": c, "name": f.name, "w": f.width, "h": f.height}))
+                    })
+                    .collect();
+                let flows = match &n.kind {
+                    NodeKind::Page { flows, .. } => serde_json::to_value(flows).unwrap_or(Value::Null),
+                    _ => Value::Null,
+                };
+                Some(json!({"id": p, "name": n.name, "frames": frames, "flows": flows}))
+            })
+            .collect();
+        json!({ "pages": pages }).to_string()
+    }
+}
+
 impl Engine {
     /// Canvas CSS pixels to page coordinates, and the zoom.
     fn to_page(&self, x: f64, y: f64) -> (f64, f64, f64) {

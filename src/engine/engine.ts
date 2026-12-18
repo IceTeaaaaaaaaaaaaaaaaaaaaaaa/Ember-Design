@@ -5,6 +5,7 @@
 import { useSyncExternalStore } from "react";
 import init, { Engine } from "./pkg/ember_wasm.js";
 import type { CommandInfo, EngineState, Layer, MenuEntry } from "./types";
+import { toast } from "../ember/store";
 
 let engine: Engine | null = null;
 let version = 0;
@@ -80,12 +81,29 @@ export function exec<T = any>(id: string, params: object = {}, strict = false): 
   try {
     const out = eng().exec(id, JSON.stringify(params));
     bump();
+    drainRequests();
     return out ? (JSON.parse(out) as T) : undefined;
   } catch (e) {
     bump();
     const msg = String((e as any)?.message ?? e);
     if (strict) throw new Error(msg);
-    toast(msg);
+    toast(msg, "error");
+    return undefined;
+  }
+}
+
+/** Run a read-only engine command (a list or lookup) without redrawing anything. Cached per version. */
+const queryCache = new Map<string, { v: number; out: any }>();
+export function query<T = any>(id: string, params: object = {}): T | undefined {
+  const key = id + JSON.stringify(params);
+  const hit = queryCache.get(key);
+  if (hit && hit.v === version) return hit.out as T;
+  try {
+    const raw = eng().exec(id, JSON.stringify(params));
+    const out = raw ? JSON.parse(raw) : undefined;
+    queryCache.set(key, { v: version, out });
+    return out as T;
+  } catch {
     return undefined;
   }
 }
@@ -124,26 +142,18 @@ export function useVersion(): number {
   return useSyncExternalStore(subscribe, getVersion);
 }
 
-// ---- toasts -------------------------------------------------------------------------------
-type Toast = { id: number; text: string };
-let toasts: Toast[] = [];
-const toastListeners = new Set<() => void>();
-let toastId = 0;
-export function toast(text: string) {
-  const t = { id: ++toastId, text };
-  toasts = [...toasts, t].slice(-3);
-  toastListeners.forEach((l) => l());
-  setTimeout(() => {
-    toasts = toasts.filter((x) => x.id !== t.id);
-    toastListeners.forEach((l) => l());
-  }, 3200);
+// ---- toasts and UI requests ----------------------------------------------------------------
+export { toast };
+
+type UiRequest = { kind: string; data: any };
+const requestHandlers = new Set<(r: UiRequest) => void>();
+/** Requests commands leave for the UI (present, preview…). */
+export function onUiRequest(fn: (r: UiRequest) => void) {
+  requestHandlers.add(fn);
+  return () => requestHandlers.delete(fn);
 }
-export function useToasts(): Toast[] {
-  return useSyncExternalStore(
-    (fn) => {
-      toastListeners.add(fn);
-      return () => toastListeners.delete(fn);
-    },
-    () => toasts,
-  );
+export function drainRequests() {
+  if (!engine) return;
+  const reqs = JSON.parse(engine.take_ui_requests()) as UiRequest[];
+  for (const r of reqs) requestHandlers.forEach((h) => h(r));
 }
