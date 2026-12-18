@@ -2,7 +2,7 @@
   "name": "ember-design",
   "productName": "Ember Design",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "A calm, premium Figma-style design tool built on FigCraft's Rust engine.",
   "type": "module",
   "license": "MIT OR Apache-2.0",
