@@ -1,0 +1,43 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Ember Design",
+  "version": "../package.json",
+  "identifier": "app.ember.design",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Ember Design",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 900,
+        "minHeight": 600,
+        "backgroundColor": "#0c0c0e",
+        "dragDropEnabled": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis", "msi", "dmg", "app", "appimage", "deb"],
+    "createUpdaterArtifacts": true,
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
+    "category": "DeveloperTool",
+    "shortDescription": "A Figma-style design tool",
+    "copyright": "Ember Design contributors. Engine: FigCraft (MIT OR Apache-2.0)."
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDQ2QUVGODVDNDk2OEVCQTMKUldTajYyaEpYUGl1Um5rVU1EdlQrQ082ckZyUVdYN3BrVytoTGVKUkh4bWM4ZSsrTlp0VUlqYmYK",
+      "endpoints": ["https://github.com/IceTeaaaaaaaaaaaaaaaaaaaaaaa/Ember-Design/releases/latest/download/latest.json"]
+    }
+  }
+}

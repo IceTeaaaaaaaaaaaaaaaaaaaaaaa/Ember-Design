@@ -1,0 +1,10 @@
+Ember Design is licensed under either of
+
+  * Apache License, Version 2.0 (third_party/FIGCRAFT-LICENSE-APACHE)
+  * MIT license (third_party/FIGCRAFT-LICENSE-MIT)
+
+at your option, the same terms as FigCraft, whose engine, renderer and file-format crates are
+vendored in crates/ (see third_party/FIGCRAFT-NOTICE and third_party/FIGCRAFT-ATTRIBUTION.md).
+
+Inter (public/fonts) is © The Inter Project Authors, under the SIL Open Font License 1.1
+(public/fonts/Inter-LICENSE.txt).
